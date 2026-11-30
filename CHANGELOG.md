@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **nplusone: a date is not a relation when the model is a variable.** In
+  `for row in model.objects.all()` (or `cls.objects`), a name that is a plain
+  field on every model that has it, such as `row.created_on.isoformat()`, got
+  `select_related("created_on")`, which Django rejects. The check from #251 now
+  also runs when the loop's model isn't in the schema. Fixes #429.
+
 - **suggest-indexes: no plain index for a `JSONField`.** A lookup such as
   `filter(result__status="done")` was cut down to `result`, and a
   `models.Index(fields=["result"])` was proposed, alone or as part of a
