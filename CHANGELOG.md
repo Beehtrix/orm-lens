@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Signal graph analysis keeps candidate source text instead of every file's AST
+  and skips parsing files without signal tokens, reducing memory use on large
+  workspaces without changing graph output (#409).
 - Custom session models on Django's `AbstractBaseSession` keep `session_key`,
   `session_data` and `expire_date`, so `drift` no longer reports them as
   dropped (#404).
