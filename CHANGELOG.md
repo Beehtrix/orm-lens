@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **nplusone: actionable advice for cache-bypassing related-manager calls.**
+  Simple filtered reads now suggest `Prefetch(..., queryset=..., to_attr=...)`
+  and reading the stored list. Other cache-bypassing calls suggest moving or
+  batching the per-row operation. Related-manager querysets passed directly to
+  Django's `Subquery` or `Exists` are no longer flagged. Refs #443.
+
 ## [py-1.18.7] - 2026-11-30
 
 > N+1s on inherited relations, and the child rows a delete takes along.
