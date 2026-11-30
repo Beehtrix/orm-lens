@@ -1406,6 +1406,7 @@ _THIRD_PARTY_MODEL_ROOTS: dict[str, tuple[str, ...]] = {
     "treebeard.mp_tree": ("MP_Node",),
     "treebeard.ns_tree": ("NS_Node",),
     "treebeard.al_tree": ("AL_Node",),
+    "django_softdelete.models": ("SoftDeleteModel",),
 }
 
 
@@ -1522,6 +1523,11 @@ _PERMISSIONS_MIXIN = (
 )
 
 _THIRD_PARTY_BASE_FIELDS: dict[tuple[str, str], tuple[ParsedField, ...]] = {
+    ("django_softdelete.models", "SoftDeleteModel"): (
+        _django_field("deleted_at", "DateTimeField", "blank=True, null=True", "SoftDeleteModel"),
+        _django_field("restored_at", "DateTimeField", "blank=True, null=True", "SoftDeleteModel"),
+        _django_field("transaction_id", "UUIDField", "blank=True, null=True", "SoftDeleteModel"),
+    ),
     ("treebeard.mp_tree", "MP_Node"): (
         _django_field("path", "CharField", "max_length=255, unique=True", "MP_Node"),
         _django_field("depth", "PositiveIntegerField", "", "MP_Node"),

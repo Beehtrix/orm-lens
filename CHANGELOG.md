@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   column shrinks. Replay field lengths across migrations, include the old and
   new lengths in narrowing warnings, and retain conservative warnings for
   incomplete or replacement histories (#369).
+- **parser: django-softdelete's `SoftDeleteModel` is a model root**
+  ([#402](https://github.com/FROWNINGdev/orm-lens/issues/402)).
+  A class built only on `SoftDeleteModel` was not read as a model, and models
+  with another base lost the `deleted_at`, `restored_at` and `transaction_id`
+  columns it adds, so `drift` reported them as stale or missing.
 
 - **Docs: the Simplified Chinese DOL003, DOL004 and DOL007 pages follow the
   English ones again.** DOL003 and DOL004 say they skip a flat
