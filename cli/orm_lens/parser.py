@@ -60,6 +60,9 @@ TREE_FIELD_ALIASES: dict[str, str] = {
     # django-modelcluster (Wagtail): subclasses of ForeignKey / ManyToManyField.
     "ParentalKey": "ForeignKey",
     "ParentalManyToManyField": "ManyToManyField",
+    # django-annoying: a OneToOneField that creates the related row on first
+    # access. Baserow ships its own field of the same name.
+    "AutoOneToOneField": "OneToOneField",
 }
 
 # ``(?:\s*\[[^\]]*\])?`` — optional PEP-695 generic type parameter list
@@ -107,6 +110,9 @@ BARE_FIELD_TYPES = "|".join(
         "IntegerRangeField", "BigIntegerRangeField", "DecimalRangeField",
         "DateRangeField", "DateTimeRangeField",
         "CICharField", "CIEmailField", "CITextField",
+        "GeometryField", "PointField", "LineStringField", "PolygonField",
+        "MultiPointField", "MultiLineStringField", "MultiPolygonField",
+        "GeometryCollectionField", "RasterField",
         "FileField", "ImageField", "FilePathField",
         "GenericIPAddressField",
         "AutoField", "BigAutoField", "SmallAutoField",
@@ -120,9 +126,13 @@ BARE_FIELD_TYPES = "|".join(
         "I18nCharField", "I18nTextField",  # django-i18nfield
         "SortedManyToManyField",  # django-sortedm2m
         "ParentalKey", "ParentalManyToManyField",  # django-modelcluster (Wagtail)
+        "AutoOneToOneField",  # django-annoying
         "PhoneNumberField",  # django-phonenumber-field
         "CountryField",  # django-countries
         "VectorField", "HalfVectorField", "SparseVectorField",  # pgvector
+        "ColorField",  # django-colorfield
+        "MultiSelectField",  # django-multiselectfield
+        "AutoSlugField",  # django-autoslug, django-extensions
     ]
 )
 _BARE_FIELD_NAMES = frozenset(BARE_FIELD_TYPES.split("|"))
@@ -1502,6 +1512,7 @@ _THIRD_PARTY_MODEL_ROOTS: dict[str, tuple[str, ...]] = {
     "treebeard.ns_tree": ("NS_Node",),
     "treebeard.al_tree": ("AL_Node",),
     "django_softdelete.models": ("SoftDeleteModel",),
+    "rest_framework_api_key.models": ("AbstractAPIKey",),
 }
 
 
@@ -1622,6 +1633,15 @@ _THIRD_PARTY_BASE_FIELDS: dict[tuple[str, str], tuple[ParsedField, ...]] = {
         _django_field("deleted_at", "DateTimeField", "blank=True, null=True", "SoftDeleteModel"),
         _django_field("restored_at", "DateTimeField", "blank=True, null=True", "SoftDeleteModel"),
         _django_field("transaction_id", "UUIDField", "blank=True, null=True", "SoftDeleteModel"),
+    ),
+    ("rest_framework_api_key.models", "AbstractAPIKey"): (
+        _django_field("id", "CharField", "max_length=150, unique=True, primary_key=True, editable=False", "AbstractAPIKey"),
+        _django_field("prefix", "CharField", "max_length=8, unique=True, editable=False", "AbstractAPIKey"),
+        _django_field("hashed_key", "CharField", "max_length=150, editable=False", "AbstractAPIKey"),
+        _django_field("created", "DateTimeField", "auto_now_add=True, db_index=True", "AbstractAPIKey"),
+        _django_field("name", "CharField", "max_length=50, blank=False, default=None", "AbstractAPIKey"),
+        _django_field("revoked", "BooleanField", "blank=True, default=False", "AbstractAPIKey"),
+        _django_field("expiry_date", "DateTimeField", "blank=True, null=True", "AbstractAPIKey"),
     ),
     ("treebeard.mp_tree", "MP_Node"): (
         _django_field("path", "CharField", "max_length=255, unique=True", "MP_Node"),

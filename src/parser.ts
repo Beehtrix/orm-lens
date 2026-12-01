@@ -29,6 +29,9 @@ const TREE_FIELD_ALIASES: Record<string, RelationKind> = {
   // django-modelcluster (Wagtail): subclasses of ForeignKey / ManyToManyField.
   ParentalKey: 'ForeignKey',
   ParentalManyToManyField: 'ManyToManyField',
+  // django-annoying: a OneToOneField that creates the related row on first
+  // access. Baserow ships its own field of the same name.
+  AutoOneToOneField: 'OneToOneField',
 };
 
 const USER_BASE_MARKERS = new Set(['AbstractUser', 'AbstractBaseUser']);
@@ -176,6 +179,9 @@ const BARE_FIELD_TYPES = [
   'IntegerRangeField', 'BigIntegerRangeField', 'DecimalRangeField',
   'DateRangeField', 'DateTimeRangeField',
   'CICharField', 'CIEmailField', 'CITextField',
+  'GeometryField', 'PointField', 'LineStringField', 'PolygonField',
+  'MultiPointField', 'MultiLineStringField', 'MultiPolygonField',
+  'GeometryCollectionField', 'RasterField',
   'FileField', 'ImageField', 'FilePathField',
   'GenericIPAddressField',
   'AutoField', 'BigAutoField', 'SmallAutoField',
@@ -189,9 +195,13 @@ const BARE_FIELD_TYPES = [
   'I18nCharField', 'I18nTextField', // django-i18nfield
   'SortedManyToManyField', // django-sortedm2m
   'ParentalKey', 'ParentalManyToManyField', // django-modelcluster (Wagtail)
+  'AutoOneToOneField', // django-annoying
   'PhoneNumberField', // django-phonenumber-field
   'CountryField', // django-countries
   'VectorField', 'HalfVectorField', 'SparseVectorField', // pgvector
+  'ColorField', // django-colorfield
+  'MultiSelectField', // django-multiselectfield
+  'AutoSlugField', // django-autoslug, django-extensions
 ].join('|');
 
 const BARE_FIELD_NAMES = new Set(BARE_FIELD_TYPES.split('|'));
