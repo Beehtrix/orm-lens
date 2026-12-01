@@ -1,0 +1,52 @@
+const assert = require('node:assert/strict');
+const Module = require('node:module');
+const test = require('node:test');
+
+const originalLoad = Module._load;
+Module._load = function (request, parent, isMain) {
+  if (request === 'vscode') return {};
+  return originalLoad.call(this, request, parent, isMain);
+};
+
+const { parseModelsFile } = require('../out/parser');
+
+test.after(() => {
+  Module._load = originalLoad;
+});
+
+// Mirrors cli/tests/test_modelcluster_fields.py (issue #458).
+
+test('ParentalKey and ParentalManyToManyField are relations', () => {
+  const models = parseModelsFile('/project/shop/models.py', `
+from django.db import models
+from modelcluster.fields import ParentalKey, ParentalManyToManyField
+
+
+class Tag(models.Model):
+    name = models.TextField()
+
+
+class Page(models.Model):
+    title = models.TextField()
+    tags = ParentalManyToManyField(Tag, blank=True)
+
+
+class RelatedLink(models.Model):
+    page = ParentalKey(Page, on_delete=models.CASCADE, related_name='links')
+`);
+  const byName = Object.fromEntries(models.map((m) => [m.name, m]));
+
+  const tags = byName.Page.fields.find((f) => f.name === 'tags');
+  assert.equal(tags.type, 'ParentalManyToManyField');
+  assert.equal(tags.isRelation, true);
+  assert.equal(tags.relationKind, 'ManyToManyField');
+  assert.equal(tags.relatedModel, 'Tag');
+
+  const page = byName.RelatedLink.fields.find((f) => f.name === 'page');
+  assert.equal(page.type, 'ParentalKey');
+  assert.equal(page.isRelation, true);
+  assert.equal(page.relationKind, 'ForeignKey');
+  assert.equal(page.relatedModel, 'Page');
+  assert.equal(page.onDelete, 'CASCADE');
+  assert.equal(page.relatedName, 'links');
+});

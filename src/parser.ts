@@ -26,6 +26,9 @@ const TREE_FIELD_ALIASES: Record<string, RelationKind> = {
   TreeManyToManyField: 'ManyToManyField',
   // django-sortedm2m: a ManyToManyField with an ordered through table.
   SortedManyToManyField: 'ManyToManyField',
+  // django-modelcluster (Wagtail): subclasses of ForeignKey / ManyToManyField.
+  ParentalKey: 'ForeignKey',
+  ParentalManyToManyField: 'ManyToManyField',
 };
 
 const USER_BASE_MARKERS = new Set(['AbstractUser', 'AbstractBaseUser']);
@@ -185,6 +188,7 @@ const BARE_FIELD_TYPES = [
   // known here. Mirrors BARE_FIELD_TYPES in cli/orm_lens/parser.py.
   'I18nCharField', 'I18nTextField', // django-i18nfield
   'SortedManyToManyField', // django-sortedm2m
+  'ParentalKey', 'ParentalManyToManyField', // django-modelcluster (Wagtail)
   'PhoneNumberField', // django-phonenumber-field
   'CountryField', // django-countries
   'VectorField', 'HalfVectorField', 'SparseVectorField', // pgvector
