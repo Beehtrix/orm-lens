@@ -40,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `cascade` missed the rows deleted with the target. The TypeScript and Python
   parsers both map it to `OneToOneField`. Fixes #457.
 
+- **drift: django-simple-history models are no longer reported as stale tables.**
+  An undeclared model with `history_id`, `history_date` and `history_type` is skipped,
+  whatever its name (#456).
+
 ## [py-1.18.7] - 2026-11-30
 
 > N+1s on inherited relations, and the child rows a delete takes along.
