@@ -9,17 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **drift: `state_operations` passed to `RunSQL` are replayed.** `RunSQL`
-  takes `state_operations` (third positional argument) to tell Django what its
-  raw SQL changed, but only `SeparateDatabaseAndState` was read. A field
-  removed that way was still reported as "migrated but no longer declared".
-  Fixes #454.
+- **migration-risk: replay the effective operations assignment.** Respect the
+  final assigned list, including annotated assignments, so overwritten operations
+  do not produce findings or hide later varchar narrowing. Annotation-only
+  declarations retain the previous value; assignments that build on earlier
+  operations retain their findings. Refs #452.
 
 - **nplusone: actionable advice for cache-bypassing related-manager calls.**
   Simple filtered reads now suggest `Prefetch(..., queryset=..., to_attr=...)`
   and reading the stored list. Other cache-bypassing calls suggest moving or
   batching the per-row operation. Related-manager querysets passed directly to
   Django's `Subquery` or `Exists` are no longer flagged. Refs #443.
+
+- **drift: annotated migration operation lists are replayed.** Declaring
+  `operations: list` or `operations: ClassVar[list]` with a value no longer
+  causes false missing-migration findings. Fixes #455.
+
+- **parser: recognize directly imported GeoDjango fields.** Spatial fields
+  such as `PointField` and `PolygonField` appear in scans and no longer cause
+  false extra-column reports in drift checks. Fixes #461.
+
+- **drift: `state_operations` passed to `RunSQL` are replayed.** `RunSQL`
+  takes `state_operations` (third positional argument) to tell Django what its
+  raw SQL changed, but only `SeparateDatabaseAndState` was read. A field
+  removed that way was still reported as "migrated but no longer declared".
+  Fixes #454.
 
 ## [py-1.18.7] - 2026-11-30
 
