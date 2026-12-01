@@ -46,6 +46,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `drift` now recognizes fields inherited by custom `AbstractAPIKey` models. Fixes #460.
 
+- **Parser: `ColorField`, `MultiSelectField` and `AutoSlugField` are fields.**
+  The field classes from django-colorfield, django-multiselectfield and
+  django-autoslug / django-extensions were skipped, so `drift` reported their
+  columns as extra. Both parsers now know the three names. Fixes #459.
+
 ## [py-1.18.7] - 2026-11-30
 
 > N+1s on inherited relations, and the child rows a delete takes along.
