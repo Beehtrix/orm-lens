@@ -329,6 +329,43 @@ function extractOnDelete(
   return undefined;
 }
 
+/** True when the call passes `on_delete`, by keyword or in positional slot 1.
+ * Presence is separate from readability: `on_delete=policies["x"]` is present
+ * even though `extractOnDelete` cannot name it. */
+function hasOnDeleteArg(argsBlock: string, positional = true): boolean {
+  if (/\bon_delete\s*=/.test(argsBlock)) return true;
+  if (!positional) return false;
+  let depth = 0;
+  let quote = '';
+  let start = 0;
+  let count = 0;
+  const countPart = (part: string) => {
+    if (part.trim() && !/^\s*(?:\*|\w+\s*=(?!=))/.test(part)) count++;
+  };
+  for (let k = 0; k < argsBlock.length; k++) {
+    const ch = argsBlock[k];
+    if (quote) {
+      if (ch === '\\') k++;
+      else if (argsBlock.startsWith(quote, k)) {
+        k += quote.length - 1;
+        quote = '';
+      }
+    } else if (ch === "'" || ch === '"') {
+      quote = argsBlock.startsWith(ch.repeat(3), k) ? ch.repeat(3) : ch;
+      k += quote.length - 1;
+    } else if ('([{'.includes(ch)) {
+      depth++;
+    } else if (')]}'.includes(ch)) {
+      depth--;
+    } else if (ch === ',' && depth === 0) {
+      countPart(argsBlock.slice(start, k));
+      start = k + 1;
+    }
+  }
+  countPart(argsBlock.slice(start));
+  return count >= 2;
+}
+
 function extractRelatedName(argsBlock: string): string | undefined {
   const m = argsBlock.match(
     /related_name\s*=\s*(?:'([^']+)'|"([^"]+)")/
@@ -553,9 +590,13 @@ export function collectDefs(filePath: string, content: string): ParsedModel[] {
             fieldType === 'TaggableManager'
               ? 'taggit.Tag'
               : extractRelated(argsInner);
+          const positionalOnDelete = relationKind !== 'ManyToManyField';
           const onDelete =
-            extractOnDelete(argsInner, relationKind !== 'ManyToManyField') ||
-            (fieldType === 'ParentalKey' ? 'CASCADE' : undefined);
+            extractOnDelete(argsInner, positionalOnDelete) ||
+            (fieldType === 'ParentalKey' &&
+            !hasOnDeleteArg(argsInner, positionalOnDelete)
+              ? 'CASCADE'
+              : undefined);
           if (onDelete) field.onDelete = onDelete;
           const relatedName = extractRelatedName(argsInner);
           if (relatedName) field.relatedName = relatedName;

@@ -523,6 +523,55 @@ def _extract_on_delete(args_block: str, positional: bool = True) -> str | None:
     return None
 
 
+def _has_on_delete_arg(args_block: str, positional: bool = True) -> bool:
+    """True when the call passes ``on_delete``, by keyword or in slot 1.
+
+    Presence is separate from readability: ``on_delete=policies["x"]`` is
+    present even though :func:`_extract_on_delete` cannot name it.
+    """
+    posargs, kwargs = _parse_call_args(args_block)
+    if posargs is None or kwargs is None:
+        if re.search(r"\bon_delete\s*=", args_block):
+            return True
+        return positional and _count_positional_args(args_block) >= 2
+    return "on_delete" in kwargs or (positional and len(posargs) >= 2)
+
+
+def _count_positional_args(args_block: str) -> int:
+    """Top-level positional arguments in raw call text (regex-path helper)."""
+    depth, quote, start = 0, "", 0
+    parts: list[str] = []
+    k = 0
+    while k < len(args_block):
+        ch = args_block[k]
+        if quote:
+            if ch == "\\":
+                k += 2
+                continue
+            if args_block.startswith(quote, k):
+                k += len(quote)
+                quote = ""
+                continue
+        elif ch in "'\"":
+            quote = ch * 3 if args_block.startswith(ch * 3, k) else ch
+            k += len(quote)
+            continue
+        elif ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            parts.append(args_block[start:k])
+            start = k + 1
+        k += 1
+    parts.append(args_block[start:])
+    return sum(
+        1
+        for part in parts
+        if part.strip() and not re.match(r"\s*(?:\*|\w+\s*=(?!=))", part)
+    )
+
+
 def _extract_related_name(args_block: str) -> str | None:
     posargs, kwargs = _parse_call_args(args_block)
     if posargs is None or kwargs is None:
@@ -1149,9 +1198,15 @@ def _collect_defs(
                         if ftype == "TaggableManager"
                         else _extract_related(inner)
                     )
+                    positional_od = relation_kind != "ManyToManyField"
                     parsed_field.on_delete = _extract_on_delete(
-                        inner, positional=relation_kind != "ManyToManyField"
-                    ) or ("CASCADE" if ftype == "ParentalKey" else None)
+                        inner, positional=positional_od
+                    ) or (
+                        "CASCADE"
+                        if ftype == "ParentalKey"
+                        and not _has_on_delete_arg(inner, positional_od)
+                        else None
+                    )
                     parsed_field.related_name = _extract_related_name(inner)
                     if relation_kind == "ManyToManyField":
                         explicit_through = _extract_through_model(inner)

@@ -29,6 +29,29 @@ SOURCE = (
     "    page = ParentalKey(Page, related_name='notes')\n"
 )
 
+UNREADABLE_POLICY_SOURCE = (
+    "from django.db import models\n"
+    "from django.db import models as m\n"
+    "from modelcluster.fields import ParentalKey\n\n\n"
+    "class Page(models.Model):\n"
+    "    title = models.TextField()\n\n\n"
+    "class Subscripted(models.Model):\n"
+    "    page = ParentalKey(Page, on_delete=policies['protect'])\n\n\n"
+    "class Conditional(models.Model):\n"
+    "    page = ParentalKey(\n"
+    "        Page,\n"
+    "        on_delete=models.PROTECT if KEEP_CHILDREN else models.CASCADE,\n"
+    "    )\n\n\n"
+    "class Aliased(models.Model):\n"
+    "    page = ParentalKey(Page, on_delete=m.PROTECT)\n\n\n"
+    "class PositionalUnreadable(models.Model):\n"
+    "    page = ParentalKey(Page, policies['protect'])\n\n\n"
+    "class PositionalProtect(models.Model):\n"
+    "    page = ParentalKey(Page, models.PROTECT)\n\n\n"
+    "class KeywordTarget(models.Model):\n"
+    "    page = ParentalKey(to=Page, related_name='kw')\n"
+)
+
 
 class ParentalFieldTest(unittest.TestCase):
     def test_parental_fields_are_relations(self) -> None:
@@ -63,6 +86,30 @@ class ParentalFieldTest(unittest.TestCase):
         self.assertEqual(
             [e["model"] for e in out["cascade_kills"]],
             ["shop.RelatedLink", "shop.Note"],
+        )
+
+    def test_unreadable_on_delete_is_not_defaulted_to_cascade(self) -> None:
+        defs = {
+            m.name: m.fields[0]
+            for m in parse_models_file("shop/models.py", UNREADABLE_POLICY_SOURCE)
+        }
+        self.assertIsNone(defs["Subscripted"].on_delete)
+        self.assertIsNone(defs["Conditional"].on_delete)
+        self.assertEqual(defs["Aliased"].on_delete, "PROTECT")
+        self.assertIsNone(defs["PositionalUnreadable"].on_delete)
+        self.assertEqual(defs["PositionalProtect"].on_delete, "PROTECT")
+        self.assertEqual(defs["KeywordTarget"].on_delete, "CASCADE")
+
+    def test_cascade_skips_explicit_but_unreadable_policies(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            shop = Path(tmp) / "shop"
+            shop.mkdir()
+            (shop / "models.py").write_text(UNREADABLE_POLICY_SOURCE, encoding="utf-8")
+            out = cascade_preview(scan_workspace(tmp, DEFAULT_EXCLUDES), "shop.Page")
+        self.assertEqual([e["model"] for e in out["cascade_kills"]], ["shop.KeywordTarget"])
+        self.assertEqual(
+            sorted(e["model"] for e in out["protected"]),
+            ["shop.Aliased", "shop.PositionalProtect"],
         )
 
 

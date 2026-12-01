@@ -58,3 +58,52 @@ class Note(models.Model):
   assert.equal(note.type, 'ParentalKey');
   assert.equal(note.onDelete, 'CASCADE');
 });
+
+test('an explicit but unreadable on_delete is not defaulted to CASCADE', () => {
+  const models = parseModelsFile('/project/shop/models.py', `
+from django.db import models
+from django.db import models as m
+from modelcluster.fields import ParentalKey
+
+
+class Page(models.Model):
+    title = models.TextField()
+
+
+class Subscripted(models.Model):
+    page = ParentalKey(Page, on_delete=policies['protect'])
+
+
+class Conditional(models.Model):
+    page = ParentalKey(
+        Page,
+        on_delete=models.PROTECT if KEEP_CHILDREN else models.CASCADE,
+    )
+
+
+class Aliased(models.Model):
+    page = ParentalKey(Page, on_delete=m.PROTECT)
+
+
+class PositionalUnreadable(models.Model):
+    page = ParentalKey(Page, policies['protect'])
+
+
+class PositionalProtect(models.Model):
+    page = ParentalKey(Page, models.PROTECT)
+
+
+class KeywordTarget(models.Model):
+    page = ParentalKey(to=Page, related_name='kw')
+`);
+  const onDelete = Object.fromEntries(
+    models.map((m) => [m.name, m.fields.find((f) => f.name === 'page')?.onDelete])
+  );
+
+  assert.equal(onDelete.Subscripted, undefined);
+  assert.notEqual(onDelete.Conditional, 'CASCADE');
+  assert.notEqual(onDelete.Aliased, 'CASCADE');
+  assert.equal(onDelete.PositionalUnreadable, undefined);
+  assert.equal(onDelete.PositionalProtect, 'PROTECT');
+  assert.equal(onDelete.KeywordTarget, 'CASCADE');
+});
