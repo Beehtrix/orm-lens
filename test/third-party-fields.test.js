@@ -70,3 +70,27 @@ class Config(models.Model):
   assert.equal(templates.relatedName, 'configs');
   assert.ok(!templates.onDelete);
 });
+
+test('AutoOneToOneField is a one-to-one relation', () => {
+  const models = parseModelsFile('/project/shop/models.py', `
+from annoying.fields import AutoOneToOneField
+from django.db import models
+
+class Customer(models.Model):
+    name = models.TextField()
+
+class Settings(models.Model):
+    customer = AutoOneToOneField(
+        Customer, on_delete=models.CASCADE, primary_key=True, related_name='settings'
+    )
+`);
+  const settings = models.find((m) => m.name === 'Settings');
+
+  assert.deepEqual(settings.fields.map((f) => f.name), ['customer']);
+  const [customer] = settings.fields;
+  assert.equal(customer.isRelation, true);
+  assert.equal(customer.relationKind, 'OneToOneField');
+  assert.equal(customer.relatedModel, 'Customer');
+  assert.equal(customer.relatedName, 'settings');
+  assert.equal(customer.onDelete, 'CASCADE');
+});

@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **parser: django-annoying's `AutoOneToOneField` is read as a one-to-one
+  relation.** The field was skipped, so `drift` reported an extra column and
+  `cascade` missed the rows deleted with the target. The TypeScript and Python
+  parsers both map it to `OneToOneField`. Fixes #457.
+
 - **nplusone: actionable advice for cache-bypassing related-manager calls.**
   Simple filtered reads now suggest `Prefetch(..., queryset=..., to_attr=...)`
   and reading the stored list. Other cache-bypassing calls suggest moving or
