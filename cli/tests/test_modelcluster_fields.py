@@ -13,7 +13,12 @@ import unittest
 from pathlib import Path
 
 from orm_lens.models import cascade_preview
-from orm_lens.parser import DEFAULT_EXCLUDES, parse_models_file, scan_workspace
+from orm_lens.parser import (
+    DEFAULT_EXCLUDES,
+    _has_on_delete_arg,
+    parse_models_file,
+    scan_workspace,
+)
 
 SOURCE = (
     "from django.db import models\n"
@@ -49,7 +54,12 @@ UNREADABLE_POLICY_SOURCE = (
     "class PositionalProtect(models.Model):\n"
     "    page = ParentalKey(Page, models.PROTECT)\n\n\n"
     "class KeywordTarget(models.Model):\n"
-    "    page = ParentalKey(to=Page, related_name='kw')\n"
+    "    page = ParentalKey(to=Page, related_name='kw')\n\n\n"
+    "class Commented(models.Model):\n"
+    "    page = ParentalKey(\n"
+    "        Page,  # parent\n"
+    "        related_name='notes',\n"
+    "    )\n"
 )
 
 
@@ -99,6 +109,12 @@ class ParentalFieldTest(unittest.TestCase):
         self.assertIsNone(defs["PositionalUnreadable"].on_delete)
         self.assertEqual(defs["PositionalProtect"].on_delete, "PROTECT")
         self.assertEqual(defs["KeywordTarget"].on_delete, "CASCADE")
+        self.assertEqual(defs["Commented"].on_delete, "CASCADE")
+
+    def test_comment_is_not_a_positional_argument_in_regex_fallback(self) -> None:
+        unparsable = "Page,  # parent\n    related_name='notes', x="
+        self.assertFalse(_has_on_delete_arg(unparsable))
+        self.assertTrue(_has_on_delete_arg("Page,  # parent\n    models.PROTECT, x="))
 
     def test_cascade_skips_explicit_but_unreadable_policies(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -106,7 +122,7 @@ class ParentalFieldTest(unittest.TestCase):
             shop.mkdir()
             (shop / "models.py").write_text(UNREADABLE_POLICY_SOURCE, encoding="utf-8")
             out = cascade_preview(scan_workspace(tmp, DEFAULT_EXCLUDES), "shop.Page")
-        self.assertEqual([e["model"] for e in out["cascade_kills"]], ["shop.KeywordTarget"])
+        self.assertEqual([e["model"] for e in out["cascade_kills"]], ["shop.KeywordTarget", "shop.Commented"])
         self.assertEqual(
             sorted(e["model"] for e in out["protected"]),
             ["shop.Aliased", "shop.PositionalProtect"],

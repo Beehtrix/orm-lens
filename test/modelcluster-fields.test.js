@@ -95,6 +95,13 @@ class PositionalProtect(models.Model):
 
 class KeywordTarget(models.Model):
     page = ParentalKey(to=Page, related_name='kw')
+
+
+class Commented(models.Model):
+    page = ParentalKey(
+        Page,  # parent
+        related_name='notes',
+    )
 `);
   const onDelete = Object.fromEntries(
     models.map((m) => [m.name, m.fields.find((f) => f.name === 'page')?.onDelete])
@@ -106,4 +113,5 @@ class KeywordTarget(models.Model):
   assert.equal(onDelete.PositionalUnreadable, undefined);
   assert.equal(onDelete.PositionalProtect, 'PROTECT');
   assert.equal(onDelete.KeywordTarget, 'CASCADE');
+  assert.equal(onDelete.Commented, 'CASCADE');
 });

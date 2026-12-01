@@ -538,33 +538,40 @@ def _has_on_delete_arg(args_block: str, positional: bool = True) -> bool:
 
 
 def _count_positional_args(args_block: str) -> int:
-    """Top-level positional arguments in raw call text (regex-path helper)."""
-    depth, quote, start = 0, "", 0
-    parts: list[str] = []
+    """Top-level positional arguments in raw call text (regex-path helper).
+
+    Comments are dropped; quoted text is kept so its commas and ``#`` do not
+    split or truncate an argument.
+    """
+    depth, quote = 0, ""
+    parts: list[str] = [""]
     k = 0
     while k < len(args_block):
         ch = args_block[k]
+        step = 1
         if quote:
             if ch == "\\":
-                k += 2
-                continue
-            if args_block.startswith(quote, k):
-                k += len(quote)
+                step = 2
+            elif args_block.startswith(quote, k):
+                step = len(quote)
                 quote = ""
-                continue
         elif ch in "'\"":
             quote = ch * 3 if args_block.startswith(ch * 3, k) else ch
-            k += len(quote)
+            step = len(quote)
+        elif ch == "#":
+            eol = args_block.find("\n", k)
+            k = len(args_block) if eol == -1 else eol
             continue
         elif ch in "([{":
             depth += 1
         elif ch in ")]}":
             depth -= 1
         elif ch == "," and depth == 0:
-            parts.append(args_block[start:k])
-            start = k + 1
-        k += 1
-    parts.append(args_block[start:])
+            parts.append("")
+            k += 1
+            continue
+        parts[-1] += args_block[k : k + step]
+        k += step
     return sum(
         1
         for part in parts

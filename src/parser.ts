@@ -335,35 +335,42 @@ function extractOnDelete(
 function hasOnDeleteArg(argsBlock: string, positional = true): boolean {
   if (/\bon_delete\s*=/.test(argsBlock)) return true;
   if (!positional) return false;
+  // Split on top-level commas, dropping comments but keeping quoted text.
+  const parts = [''];
   let depth = 0;
   let quote = '';
-  let start = 0;
-  let count = 0;
-  const countPart = (part: string) => {
-    if (part.trim() && !/^\s*(?:\*|\w+\s*=(?!=))/.test(part)) count++;
-  };
-  for (let k = 0; k < argsBlock.length; k++) {
+  for (let k = 0; k < argsBlock.length; ) {
     const ch = argsBlock[k];
+    let step = 1;
     if (quote) {
-      if (ch === '\\') k++;
+      if (ch === '\\') step = 2;
       else if (argsBlock.startsWith(quote, k)) {
-        k += quote.length - 1;
+        step = quote.length;
         quote = '';
       }
     } else if (ch === "'" || ch === '"') {
       quote = argsBlock.startsWith(ch.repeat(3), k) ? ch.repeat(3) : ch;
-      k += quote.length - 1;
+      step = quote.length;
+    } else if (ch === '#') {
+      const eol = argsBlock.indexOf('\n', k);
+      k = eol === -1 ? argsBlock.length : eol;
+      continue;
     } else if ('([{'.includes(ch)) {
       depth++;
     } else if (')]}'.includes(ch)) {
       depth--;
     } else if (ch === ',' && depth === 0) {
-      countPart(argsBlock.slice(start, k));
-      start = k + 1;
+      parts.push('');
+      k++;
+      continue;
     }
+    parts[parts.length - 1] += argsBlock.slice(k, k + step);
+    k += step;
   }
-  countPart(argsBlock.slice(start));
-  return count >= 2;
+  const positionalArgs = parts.filter(
+    (part) => part.trim() && !/^\s*(?:\*|\w+\s*=(?!=))/.test(part)
+  );
+  return positionalArgs.length >= 2;
 }
 
 function extractRelatedName(argsBlock: string): string | undefined {
