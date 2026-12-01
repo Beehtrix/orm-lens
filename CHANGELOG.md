@@ -29,6 +29,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   such as `PointField` and `PolygonField` appear in scans and no longer cause
   false extra-column reports in drift checks. Fixes #461.
 
+- **drift: `state_operations` passed to `RunSQL` are replayed.** `RunSQL`
+  takes `state_operations` (third positional argument) to tell Django what its
+  raw SQL changed, but only `SeparateDatabaseAndState` was read. A field
+  removed that way was still reported as "migrated but no longer declared".
+  Fixes #454.
+
 ## [py-1.18.7] - 2026-11-30
 
 > N+1s on inherited relations, and the child rows a delete takes along.

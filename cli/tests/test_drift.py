@@ -235,6 +235,82 @@ class ReplayTest(unittest.TestCase):
         state, _ = replay_app(self.migrations)
         self.assertEqual(state, {"entry": {"action"}})
 
+    def test_run_sql_state_operations_keyword_are_replayed(self) -> None:
+        # `RunSQL(..., state_operations=[...])` tells Django what the raw SQL
+        # changed, exactly like the wrapper does.
+        self._write(
+            "0001_initial.py",
+            "        migrations.CreateModel(\n"
+            '            name="Order", fields=[("code", None), ("old", None)],\n'
+            "        ),\n",
+        )
+        self._write(
+            "0002_drop_old.py",
+            "        migrations.RunSQL(\n"
+            '            "ALTER TABLE shop_order DROP COLUMN old",\n'
+            '            state_operations=[migrations.RemoveField("order", "old")],\n'
+            "        ),\n",
+            deps='[("blog", "0001_initial")]',
+        )
+        state, _ = replay_app(self.migrations)
+        self.assertEqual(state, {"order": {"code"}})
+
+    def test_run_sql_state_operations_are_read_positionally(self) -> None:
+        # RunSQL(sql, reverse_sql, state_operations): third positional argument.
+        self._write(
+            "0001_initial.py",
+            "        migrations.CreateModel(\n"
+            '            name="Order", fields=[("code", None), ("old", None)],\n'
+            "        ),\n",
+        )
+        self._write(
+            "0002_drop_old.py",
+            "        migrations.RunSQL(\n"
+            '            "ALTER TABLE shop_order DROP COLUMN old",\n'
+            "            migrations.RunSQL.noop,\n"
+            '            [migrations.RemoveField("order", "old")],\n'
+            "        ),\n",
+            deps='[("blog", "0001_initial")]',
+        )
+        state, _ = replay_app(self.migrations)
+        self.assertEqual(state, {"order": {"code"}})
+
+    def test_run_sql_without_state_operations_does_not_change_state(self) -> None:
+        self._write(
+            "0001_initial.py",
+            "        migrations.CreateModel(\n"
+            '            name="Order", fields=[("code", None), ("old", None)],\n'
+            "        ),\n",
+        )
+        self._write(
+            "0002_sql_only.py",
+            '        migrations.RunSQL("ALTER TABLE shop_order DROP COLUMN old"),\n'
+            '        migrations.RunSQL("SELECT 1", migrations.RunSQL.noop),\n',
+            deps='[("blog", "0001_initial")]',
+        )
+        state, _ = replay_app(self.migrations)
+        self.assertEqual(state, {"order": {"code", "old"}})
+
+    def test_run_sql_state_operations_clear_drift(self) -> None:
+        # The repro from #454: a column dropped with raw SQL plus a matching
+        # `RemoveField` state operation is not "migrated but no longer declared".
+        self._write(
+            "0001_initial.py",
+            "        migrations.CreateModel(\n"
+            '            name="Order", fields=[("code", None), ("old", None)],\n'
+            "        ),\n",
+        )
+        self._write(
+            "0002_drop_old.py",
+            "        migrations.RunSQL(\n"
+            '            "ALTER TABLE blog_order DROP COLUMN old",\n'
+            '            state_operations=[migrations.RemoveField("order", "old")],\n'
+            "        ),\n",
+            deps='[("blog", "0001_initial")]',
+        )
+        report = detect_drift(self.root, declared={"blog": {"order": {"code"}}})
+        self.assertEqual(report.drifted, [])
+
     def test_database_operations_do_not_change_state(self) -> None:
         # `database_operations` are SQL-only; Django's state never sees them.
         self._write(
