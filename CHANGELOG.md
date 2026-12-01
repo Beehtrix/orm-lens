@@ -35,6 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   removed that way was still reported as "migrated but no longer declared".
   Fixes #454.
 
+- **parser: django-annoying's `AutoOneToOneField` is read as a one-to-one
+  relation.** The field was skipped, so `drift` reported an extra column and
+  `cascade` missed the rows deleted with the target. The TypeScript and Python
+  parsers both map it to `OneToOneField`. Fixes #457.
+
 ## [py-1.18.7] - 2026-11-30
 
 > N+1s on inherited relations, and the child rows a delete takes along.
