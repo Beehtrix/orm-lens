@@ -33,6 +33,10 @@ class Page(models.Model):
 
 class RelatedLink(models.Model):
     page = ParentalKey(Page, on_delete=models.CASCADE, related_name='links')
+
+
+class Note(models.Model):
+    page = ParentalKey(Page, related_name='notes')
 `);
   const byName = Object.fromEntries(models.map((m) => [m.name, m]));
 
@@ -49,4 +53,8 @@ class RelatedLink(models.Model):
   assert.equal(page.relatedModel, 'Page');
   assert.equal(page.onDelete, 'CASCADE');
   assert.equal(page.relatedName, 'links');
+
+  const note = byName.Note.fields.find((f) => f.name === 'page');
+  assert.equal(note.type, 'ParentalKey');
+  assert.equal(note.onDelete, 'CASCADE');
 });

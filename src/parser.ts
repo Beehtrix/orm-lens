@@ -553,10 +553,9 @@ export function collectDefs(filePath: string, content: string): ParsedModel[] {
             fieldType === 'TaggableManager'
               ? 'taggit.Tag'
               : extractRelated(argsInner);
-          const onDelete = extractOnDelete(
-            argsInner,
-            relationKind !== 'ManyToManyField'
-          );
+          const onDelete =
+            extractOnDelete(argsInner, relationKind !== 'ManyToManyField') ||
+            (fieldType === 'ParentalKey' ? 'CASCADE' : undefined);
           if (onDelete) field.onDelete = onDelete;
           const relatedName = extractRelatedName(argsInner);
           if (relatedName) field.relatedName = relatedName;

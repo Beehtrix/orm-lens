@@ -1151,7 +1151,7 @@ def _collect_defs(
                     )
                     parsed_field.on_delete = _extract_on_delete(
                         inner, positional=relation_kind != "ManyToManyField"
-                    )
+                    ) or ("CASCADE" if ftype == "ParentalKey" else None)
                     parsed_field.related_name = _extract_related_name(inner)
                     if relation_kind == "ManyToManyField":
                         explicit_through = _extract_through_model(inner)

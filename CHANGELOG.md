@@ -13,8 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Both come from django-modelcluster and subclass `ForeignKey` and
   `ManyToManyField`, but the parser skipped them, so they were missing from the
   model data and `cascade`, and `drift` reported them as extra fields. They are
-  now reported as the Django field they subclass, in both parsers. The Wagtail
-  golden snapshot gains the one `ParentalKey` it was missing. Fixes #458.
+  now reported as the Django field they subclass, in both parsers. A
+  `ParentalKey` without `on_delete` defaults to `CASCADE`, as django-modelcluster
+  does. The Wagtail golden snapshot gains the one `ParentalKey` it was missing.
+  Fixes #458.
 
 - **nplusone: actionable advice for cache-bypassing related-manager calls.**
   Simple filtered reads now suggest `Prefetch(..., queryset=..., to_attr=...)`

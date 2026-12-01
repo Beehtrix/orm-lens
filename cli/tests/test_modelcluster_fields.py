@@ -24,7 +24,9 @@ SOURCE = (
     "    title = models.TextField()\n"
     "    tags = ParentalManyToManyField(Tag, blank=True)\n\n\n"
     "class RelatedLink(models.Model):\n"
-    "    page = ParentalKey(Page, on_delete=models.CASCADE, related_name='links')\n"
+    "    page = ParentalKey(Page, on_delete=models.CASCADE, related_name='links')\n\n\n"
+    "class Note(models.Model):\n"
+    "    page = ParentalKey(Page, related_name='notes')\n"
 )
 
 
@@ -48,13 +50,20 @@ class ParentalFieldTest(unittest.TestCase):
         self.assertEqual(page.on_delete, "CASCADE")
         self.assertEqual(page.related_name, "links")
 
+        note = models_["Note"].fields[0]
+        self.assertEqual(note.type, "ParentalKey")
+        self.assertEqual(note.on_delete, "CASCADE")
+
     def test_cascade_lists_parental_key_children(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             shop = Path(tmp) / "shop"
             shop.mkdir()
             (shop / "models.py").write_text(SOURCE, encoding="utf-8")
             out = cascade_preview(scan_workspace(tmp, DEFAULT_EXCLUDES), "shop.Page")
-        self.assertEqual([e["model"] for e in out["cascade_kills"]], ["shop.RelatedLink"])
+        self.assertEqual(
+            [e["model"] for e in out["cascade_kills"]],
+            ["shop.RelatedLink", "shop.Note"],
+        )
 
 
 if __name__ == "__main__":
