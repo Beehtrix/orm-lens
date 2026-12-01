@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **drift: `state_operations` passed to `RunSQL` are replayed.** `RunSQL`
+  takes `state_operations` (third positional argument) to tell Django what its
+  raw SQL changed, but only `SeparateDatabaseAndState` was read. A field
+  removed that way was still reported as "migrated but no longer declared".
+  Fixes #454.
+
 - **nplusone: actionable advice for cache-bypassing related-manager calls.**
   Simple filtered reads now suggest `Prefetch(..., queryset=..., to_attr=...)`
   and reading the stored list. Other cache-bypassing calls suggest moving or
