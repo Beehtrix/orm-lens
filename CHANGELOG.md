@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `operations: list` or `operations: ClassVar[list]` with a value no longer
   causes false missing-migration findings. Fixes #455.
 
+- **parser: recognize directly imported GeoDjango fields.** Spatial fields
+  such as `PointField` and `PolygonField` appear in scans and no longer cause
+  false extra-column reports in drift checks. Fixes #461.
+
 ## [py-1.18.7] - 2026-11-30
 
 > N+1s on inherited relations, and the child rows a delete takes along.
